@@ -19,9 +19,32 @@ label input{border:0;padding:6px 0;margin:0}
 select{width:100%;padding:12px;border-radius:14px;background:#000;color:#fff;border:2px solid var(--j)}
 .art{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:6px}
 canvas#sig{width:100%;background:#fff;border-radius:14px;touch-action:none}
+
+body{background:radial-gradient(circle at 50% -10%,#4a0a10,#000 55%) fixed;min-height:100vh;padding-top:calc(62px + env(safe-area-inset-top))}
+h1{letter-spacing:3px;text-transform:uppercase;font-size:26px;text-shadow:0 2px 0 #a97f00,0 4px 0 #6b5000,0 0 24px #ffcc0088}
+.menu{gap:22px;perspective:700px}
+.menu button,.menu button:nth-child(n){aspect-ratio:auto;height:112px;border-radius:26px;border:1px solid #ffffff55;font-weight:800;color:#fff;background:linear-gradient(145deg,#ff4b52,#b00d14 60%,#5c0408);box-shadow:0 9px 0 #3d0204,0 14px 26px #e31b2377,inset 0 2px 3px #ffffff77;transform:rotateX(12deg);transition:.12s}
+.menu button:nth-child(4n+2),.menu button:nth-child(4n+3){color:#1a1200;background:linear-gradient(145deg,#fff1a0,#ffcc00 55%,#a87c00);box-shadow:0 9px 0 #5e4500,0 14px 26px #ffcc0066,inset 0 2px 3px #fff}
+.menu button:active,.a:active{translate:0 6px;box-shadow:0 2px 0 #300}
+input,textarea,label,select{background:#ffffff0d!important;border:1px solid #ffcc0088!important;box-shadow:inset 0 3px 10px #000,0 0 10px #ffcc0022}
+label input{border:0!important;box-shadow:none}
+option{background:#111}
+.a{background:linear-gradient(#ff4b52,#a50b12);box-shadow:0 6px 0 #4a0306,0 10px 20px #e31b2366,inset 0 2px 2px #ffffff66}
+.a.ret{background:linear-gradient(#fff1a0,#e0ad00);box-shadow:0 6px 0 #6b5000,inset 0 2px 2px #fff}
+#ret{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:1px solid #ffcc00;background:#1a1a1a;color:#ffcc00;font-size:24px;box-shadow:0 4px 0 #6b5000;z-index:5}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;background:#1a1a1aee;border:1px solid #ffcc00;border-radius:16px;padding:10px;z-index:8}
+#msg:empty{display:none}
+#load{position:fixed;inset:0;background:#222c;z-index:9;display:flex;align-items:center;justify-content:center;gap:14px}
+#load[hidden],#ret[hidden]{display:none}
+#load i{width:18px;height:18px;border-radius:50%;background:#ffcc00;box-shadow:0 0 16px #ffcc00;animation:p 1s infinite}
+#load i:nth-child(2){animation-delay:.2s}#load i:nth-child(3){animation-delay:.4s}
+@keyframes p{0%,60%,100%{opacity:.2}30%{opacity:1;transform:translateY(-10px)}}
+#prev{max-width:100%;border-radius:14px}
+.fiche{border:1px solid #ffcc0066;border-radius:16px;padding:10px;margin:12px 0}
+.fiche a{display:block;text-decoration:none}
 </style></head><body>
 <h1>Scan Anti-Galère</h1>
-<div id="reste"></div><p id="msg"></p>
+<div id="load" hidden><i></i><i></i><i></i></div><button id="ret" hidden onclick="go('home')" aria-label="Retour">←</button><p id="msg"></p>
 
 <section id="home" class="on"><div class="menu">
 <button onclick="go('ocr')">Photo en texte</button>
@@ -29,6 +52,8 @@ canvas#sig{width:100%;background:#fff;border-radius:14px;touch-action:none}
 <button onclick="go('fus')">Fusionner des PDF</button>
 <button onclick="go('recu')">Faire un reçu</button>
 <button onclick="go('comp')">Compresser un PDF</button>
+<button onclick="go('scan')">Scan propre</button>
+<button onclick="go('dette')">Impayés</button>
 </div></section>
 
 <section id="ocr">
@@ -48,7 +73,24 @@ canvas#sig{width:100%;background:#fff;border-radius:14px;touch-action:none}
 <button class="a" onclick="fusion()">Fusionner et exporter</button>
 </section>
 
+<section id="scan">
+<label>Photo à nettoyer<input type="file" id="fs" accept="image/*" onchange="charger()"></label>
+<select id="filtre" onchange="apercu()"><option value="nb">Noir et blanc, sans ombres</option><option value="gris">Gris</option><option value="c">Couleur</option></select>
+<button class="a ret" onclick="tour++;apercu()">Pivoter</button>
+<p>Recadrage : haut, bas, gauche, droite</p>
+<input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()">
+<canvas id="prev" width="0" height="0"></canvas>
+<button class="a" onclick="scanPdf()">Exporter en PDF</button>
+</section>
+
+<section id="dette">
+<input id="dn" placeholder="Nom du client"><input id="dt" type="tel" placeholder="Numéro WhatsApp"><input id="dm" type="number" placeholder="Montant dû (F CFA)">
+<button class="a" onclick="ajoutDette()">Ajouter</button>
+<h2 id="du"></h2><div id="dettes"></div>
+</section>
+
 <section id="comp">
+<select id="cible"><option value="0.5">Moins de 500 Ko</option><option value="1" selected>Moins de 1 Mo</option><option value="2">Moins de 2 Mo</option></select>
 <label>PDF lourd (le texte deviendra une image)<input type="file" id="fz" accept="application/pdf"></label>
 <button class="a" onclick="compresser()">Compresser</button>
 </section>
@@ -69,37 +111,41 @@ canvas#sig{width:100%;background:#fff;border-radius:14px;touch-action:none}
 <h2>Historique</h2><div id="histo"></div>
 </section>
 
-<button class="a" id="pub" onclick="pub()">Regarder une pub : +1 export</button>
-<button class="a ret" id="ret" hidden onclick="go('home')">Retour</button>
 
 <script src="pdf-lib.min.js"></script>
 <script src="pdf.min.js"></script>
+<script>
+window.PDFLib||document.write('<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"><\/script>');
+window.pdfjsLib||document.write('<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"><\/script>');
+</script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
-const $=id=>document.getElementById(id), MAX=2;
+const $=id=>document.getElementById(id);
 const msg=t=>$('msg').textContent=t;
 function go(v){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));$('ret').hidden=v==='home';msg('')}
-function quota(){const j=new Date().toDateString();let q={};try{q=JSON.parse(localStorage.q||'{}')}catch(e){}return q.j===j?q:{j,n:0}}
-function affiche(){$('reste').textContent='Exports restants aujourd’hui : '+Math.max(0,MAX-quota().n)}
-affiche();
-
+const charge=v=>$('load').hidden=!v;
+const souffle=()=>new Promise(r=>setTimeout(r,60));
+const AD=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;
+// Identifiant de TEST Google : à remplacer avant publication
+const PUB_ID='ca-app-pub-3940256099942544/1033173712';
+const preparer=()=>AD()&&AD().prepareInterstitial({adId:PUB_ID}).catch(()=>{});
+if(AD())AD().initialize().then(preparer).catch(()=>{});
+async function pub(){if(AD()){try{await AD().showInterstitial()}catch(e){}setTimeout(preparer,3000)}}
 async function exporter(doc,nom){
-  const b64=await doc.saveAsBase64(), P=window.Capacitor&&Capacitor.Plugins;
-  const fichier=nom+'-'+Date.now()+'.pdf';
+  const fichier=nom+'-'+Date.now()+'.pdf', P=window.Capacitor&&Capacitor.Plugins;
   if(P&&P.Filesystem){
-    const f=await P.Filesystem.writeFile({path:fichier,data:b64,directory:'CACHE'});
-    const q=quota();q.n++;localStorage.q=JSON.stringify(q);
+    const f=await P.Filesystem.writeFile({path:fichier,data:await doc.saveAsBase64(),directory:'CACHE'});
+    charge(false);
     try{await P.Share.share({title:fichier,files:[f.uri]})}catch(e){}
   }else{
-    const a=document.createElement('a');a.href='data:application/pdf;base64,'+b64;a.download=fichier;a.click();
-    const q=quota();q.n++;localStorage.q=JSON.stringify(q);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await doc.save()],{type:'application/pdf'}));a.download=fichier;a.click();
   }
-  affiche();msg('PDF créé');
+  msg('PDF créé');await pub();
 }
 async function lancer(f){
-  if(quota().n>=MAX)return msg('Limite atteinte. Reviens demain.');
-  msg('Patiente…');
-  try{await f()}catch(e){msg('Échec : vérifie le fichier (PDF protégé ou image illisible).')}
+  if(!window.PDFLib)return msg('Connecte-toi à Internet puis rouvre la page.');
+  msg('');charge(true);await souffle();
+  try{await f()}catch(e){msg('Échec : '+(e.message||e))}finally{charge(false)}
 }
 // réduit et convertit toute image en JPEG
 async function jpeg(file){
@@ -110,9 +156,9 @@ async function jpeg(file){
 }
 async function ocr(){
   const f=$('fo').files[0];if(!f)return msg('Choisis une photo.');
-  msg('Lecture… (Internet nécessaire)');
+  msg('');charge(true);await souffle();
   try{const r=await Tesseract.recognize(await jpeg(f),'fra');$('txt').value=r.data.text;msg('Vérifie et corrige le texte.')}
-  catch(e){msg('Lecture impossible. Vérifie Internet.')}
+  catch(e){msg('Lecture impossible. Vérifie Internet.')}finally{charge(false)}
 }
 const propre=s=>s.replace(/’/g,"'").replace(/œ/g,'oe').replace(/\u202f/g,' ').replace(/[^\n\x20-\xff]/g,'');
 function textePdf(){lancer(async()=>{
@@ -224,40 +270,71 @@ const v0=lire('vendeur',{});$('ven').value=v0.ven||'';$('coord').value=v0.coord|
 const s0=lire('sig');if(s0){const i=new Image();i.onload=()=>sx.drawImage(i,0,0);i.src=s0}
 article();historique();
 
-pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=window.Capacitor?'pdf.worker.min.js':'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 function compresser(){lancer(async()=>{
   const f=$('fz').files[0];if(!f)return msg('Choisis un PDF.');
   const src=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
-  const d=await PDFLib.PDFDocument.create();
-  for(let i=1;i<=src.numPages;i++){
-    msg('Page '+i+' sur '+src.numPages+'…');
-    const pg=await src.getPage(i), base=pg.getViewport({scale:1});
-    const vp=pg.getViewport({scale:Math.min(1.5,2000/Math.max(base.width,base.height))});
-    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
-    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-    const im=await d.embedJpg(c.toDataURL('image/jpeg',0.6));
-    d.addPage([base.width,base.height]).drawImage(im,{x:0,y:0,width:base.width,height:base.height});
+  const max=+$('cible').value*1048576, mo=n=>(n/1048576).toFixed(2)+' Mo';
+  if(f.size<=max)return msg('Ce PDF est déjà sous la taille choisie.');
+  let d,taille;
+  for(const [k,q] of [[1.5,.7],[1.3,.55],[1.1,.45],[.9,.4],[.7,.35]]){
+    d=await PDFLib.PDFDocument.create();
+    for(let i=1;i<=src.numPages;i++){
+      const pg=await src.getPage(i), base=pg.getViewport({scale:1});
+      const vp=pg.getViewport({scale:Math.min(k,2000/Math.max(base.width,base.height))});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const im=await d.embedJpg(c.toDataURL('image/jpeg',q));
+      d.addPage([base.width,base.height]).drawImage(im,{x:0,y:0,width:base.width,height:base.height});
+    }
+    taille=(await d.save()).length;if(taille<=max)break;
   }
-  const taille=(await d.save()).length, mo=n=>(n/1048576).toFixed(2)+' Mo';
-  if(taille>=f.size)return msg('Ce PDF est déjà léger : aucun gain possible.');
-  await exporter(d,'compresse');msg(mo(f.size)+' → '+mo(taille));
+  if(taille>=f.size)return msg('Aucun gain possible sur ce PDF.');
+  await exporter(d,'compresse');msg(mo(f.size)+' → '+mo(taille)+(taille>max?' (taille visée impossible)':''));
 })}
 
-// Identifiant de TEST Google : à remplacer par le tien avant publication
-const PUB_ID='ca-app-pub-3940256099942544/5224354917';
-let pret=false;
-async function pub(){
-  const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;
-  if(!A)return msg('La pub marche seulement dans l’APK.');
-  msg('Chargement de la pub…');
-  try{
-    if(!pret){
-      await A.initialize();
-      await A.addListener('onRewardedVideoAdReward',()=>{const q=quota();q.n--;localStorage.q=JSON.stringify(q);affiche();msg('1 export ajouté.')});
-      pret=true;
-    }
-    await A.prepareRewardVideoAd({adId:PUB_ID});
-    msg('');await A.showRewardVideoAd();
-  }catch(e){msg('Pub indisponible. Vérifie Internet.')}
+let photo=null,tour=0;
+async function charger(){const f=$('fs').files[0];if(!f)return;charge(true);try{photo=await createImageBitmap(f);tour=0;apercu()}catch(e){msg('Image illisible.')}charge(false)}
+function apercu(){
+  if(!photo)return;
+  const [h,b,g,dr]=[...document.querySelectorAll('#scan [type=range]')].map(i=>i.value/100);
+  const sw=photo.width*(1-g-dr), sh=photo.height*(1-h-b), k=Math.min(1,1400/Math.max(sw,sh)), w=Math.round(sw*k), ht=Math.round(sh*k);
+  const c=$('prev'), x=c.getContext('2d'), cote=tour%2;
+  c.width=cote?ht:w;c.height=cote?w:ht;
+  x.translate(c.width/2,c.height/2);x.rotate(tour*Math.PI/2);x.drawImage(photo,photo.width*g,photo.height*h,sw,sh,-w/2,-ht/2,w,ht);x.setTransform(1,0,0,1,0,0);
+  const mode=$('filtre').value;if(mode==='c')return;
+  const im=x.getImageData(0,0,c.width,c.height), p=im.data;
+  // fond estimé par une copie très floue : sert à effacer les ombres
+  const t=document.createElement('canvas');t.width=Math.max(1,c.width>>5);t.height=Math.max(1,c.height>>5);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  const u=document.createElement('canvas');u.width=c.width;u.height=c.height;const ux=u.getContext('2d');ux.drawImage(t,0,0,c.width,c.height);
+  const f=ux.getImageData(0,0,c.width,c.height).data, lum=(a,i)=>.3*a[i]+.59*a[i+1]+.11*a[i+2];
+  for(let i=0;i<p.length;i+=4){let v=lum(p,i);if(mode==='nb')v=v/(lum(f,i)+1)>.85?255:v*.5;p[i]=p[i+1]=p[i+2]=v}
+  x.putImageData(im,0,0);
 }
+function scanPdf(){lancer(async()=>{
+  const c=$('prev');if(!photo)return msg('Choisis une photo.');
+  const d=await PDFLib.PDFDocument.create(), im=await d.embedJpg(c.toDataURL('image/jpeg',.8));
+  d.addPage([595,595*c.height/c.width]).drawImage(im,{x:0,y:0,width:595,height:595*c.height/c.width});
+  await exporter(d,'scan');
+})}
+function ajoutDette(){
+  const n=$('dn').value.trim(), t=$('dt').value.replace(/\D/g,''), m=Math.round(+$('dm').value);
+  if(!n||!(m>0))return msg('Indique le nom et le montant.');
+  garder('dettes',[{n,t,m,d:new Date().toLocaleDateString('fr-FR')},...lire('dettes',[])]);
+  $('dn').value=$('dt').value=$('dm').value='';voirDettes();
+}
+function voirDettes(){
+  const l=lire('dettes',[]);$('dettes').textContent='';
+  $('du').textContent='On vous doit : '+fcfa(l.reduce((s,x)=>s+x.m,0));
+  l.forEach((x,i)=>{
+    const f=document.createElement('div');f.className='fiche';f.textContent=x.n+' | '+fcfa(x.m)+' | '+x.d;
+    const a=document.createElement('a');a.className='a';a.textContent='Rappel WhatsApp';a.target='_blank';
+    const moi=$('ven').value;
+    a.href='https://wa.me/'+(x.t.length===8?'228'+x.t:x.t)+'?text='+encodeURIComponent('Bonjour '+x.n+', petit rappel : il reste '+fcfa(x.m)+' à régler. Merci. '+moi);
+    const b=document.createElement('button');b.className='a ret';b.textContent='Marquer payé';
+    b.onclick=()=>{if(b.dataset.ok){l.splice(i,1);garder('dettes',l);voirDettes()}else{b.dataset.ok=1;b.textContent='Confirmer : payé ?'}};
+    f.append(a,b);$('dettes').appendChild(f);
+  });
+}
+voirDettes();
 </script></body></html>
