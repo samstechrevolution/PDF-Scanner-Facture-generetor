@@ -42,24 +42,40 @@ option{background:#111}
 #prev{max-width:100%;border-radius:14px}
 .fiche{border:1px solid #ffcc0066;border-radius:16px;padding:10px;margin:12px 0}
 .fiche a{display:block;text-decoration:none}
+
+.menu{grid-template-columns:1fr;max-width:420px;gap:18px}
+.menu button,.menu button:nth-child(n){height:auto;display:flex;align-items:center;gap:14px;text-align:left;padding:16px;transform:rotateX(8deg);animation:entre .5s both}
+.menu b{font-size:32px;background:#0004;border-radius:18px;padding:8px 10px}
+.menu small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:3px}
+@keyframes entre{from{opacity:0;translate:0 24px}}
+body::before{content:"";position:fixed;inset:-100% 0 0;z-index:-2;background:repeating-linear-gradient(90deg,#ffcc0018 0 1px,transparent 1px 44px),repeating-linear-gradient(0deg,#ffcc0018 0 1px,transparent 1px 44px);animation:grille 6s linear infinite}
+@keyframes grille{to{transform:translateY(44px)}}
+.orbe{position:fixed;z-index:-1;width:260px;height:260px;border-radius:50%;background:radial-gradient(#e31b2388,transparent 70%);top:10%;left:-80px;animation:flotte 9s ease-in-out infinite alternate;pointer-events:none}
+.o2{background:radial-gradient(#ffcc0055,transparent 70%);top:55%;left:60%;animation-duration:12s}.o3{top:75%;left:0;animation-duration:15s}
+@keyframes flotte{to{transform:translate(110px,-90px) scale(1.35)}}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+label:has(input[type=file]){text-align:center}
+label:has(input[type=file])::after{content:"↑";display:block;width:64px;height:64px;line-height:60px;margin:10px auto;border-radius:50%;font-size:36px;font-weight:900;color:#000;background:linear-gradient(#fff1a0,#ffcc00);box-shadow:0 6px 0 #6b5000,0 0 20px #ffcc0088}
+label.plein::after{content:"✓"}
+#porte{position:fixed;inset:0;background:#000d;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px}
+#porte[hidden]{display:none}#porte>div{border:2px solid #ffcc00;border-radius:24px;padding:20px;background:#140406}
 </style></head><body>
 <h1>Scan Anti-Galère</h1>
+<div class="orbe"></div><div class="orbe o2"></div><div class="orbe o3"></div>
+<div id="porte" hidden><div><h2>Téléchargement</h2><p>Regardez 2 courtes vidéos pour télécharger ce PDF.</p><button class="a" id="oui">Regarder</button><button class="a ret" id="non">Annuler</button></div></div>
 <div id="load" hidden><i></i><i></i><i></i></div><button id="ret" hidden onclick="go('home')" aria-label="Retour">←</button><p id="msg"></p>
 
 <section id="home" class="on"><div class="menu">
-<button onclick="go('ocr')">Photo en texte</button>
-<button onclick="go('img')">Photos en PDF</button>
-<button onclick="go('fus')">Fusionner des PDF</button>
-<button onclick="go('recu')">Faire un reçu</button>
-<button onclick="go('comp')">Compresser un PDF</button>
-<button onclick="go('scan')">Scan propre</button>
-<button onclick="go('dette')">Impayés</button>
+<button onclick="go('scan')"><b>✨</b><span>Scanner une photo<small>Amélioration automatique et lecture du texte</small></span></button>
+<button onclick="go('img')"><b>🖼️</b><span>Photos en PDF<small>Plusieurs photos, un seul fichier</small></span></button>
+<button onclick="go('recu')"><b>🧾</b><span>Facture, reçu, devis<small>Numérotés, signés, montant en lettres</small></span></button>
+<button onclick="go('dette')"><b>💰</b><span>Impayés<small>Qui vous doit, rappel WhatsApp</small></span></button>
+<button onclick="go('fus')"><b>🔗</b><span>Fusionner des PDF<small>Réunir vos documents</small></span></button>
+<button onclick="go('comp')"><b>🗜️</b><span>Compresser un PDF<small>Pour les envois et dépôts en ligne</small></span></button>
 </div></section>
 
 <section id="ocr">
-<label>Photo du document<input type="file" id="fo" accept="image/*"></label>
-<button class="a" onclick="ocr()">Lire le texte</button>
-<textarea id="txt" rows="10" placeholder="Le texte apparaît ici, tu peux le corriger"></textarea>
+<textarea id="txt" rows="12" placeholder="Le texte apparaît ici"></textarea>
 <button class="a" onclick="textePdf()">Exporter en PDF</button>
 </section>
 
@@ -75,16 +91,17 @@ option{background:#111}
 
 <section id="scan">
 <label>Photo à nettoyer<input type="file" id="fs" accept="image/*" onchange="charger()"></label>
-<select id="filtre" onchange="apercu()"><option value="nb">Noir et blanc, sans ombres</option><option value="gris">Gris</option><option value="c">Couleur</option></select>
+<select id="filtre" onchange="apercu()"><option value="auto">Amélioration automatique</option><option value="nb">Noir et blanc, sans ombres</option><option value="gris">Gris</option><option value="c">Couleur</option></select>
 <button class="a ret" onclick="tour++;apercu()">Pivoter</button>
 <p>Recadrage : haut, bas, gauche, droite</p>
 <input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()">
 <canvas id="prev" width="0" height="0"></canvas>
 <button class="a" onclick="scanPdf()">Exporter en PDF</button>
+<button class="a ret" onclick="ocr()">Lire le texte</button>
 </section>
 
 <section id="dette">
-<input id="dn" placeholder="Nom du client"><input id="dt" type="tel" placeholder="Numéro WhatsApp"><input id="dm" type="number" placeholder="Montant dû (F CFA)">
+<input id="dn" placeholder="Nom du client"><input id="dt" type="tel" placeholder="Numéro WhatsApp"><input id="dm" class="argent" inputmode="numeric" placeholder="Montant dû (F CFA)">
 <button class="a" onclick="ajoutDette()">Ajouter</button>
 <h2 id="du"></h2><div id="dettes"></div>
 </section>
@@ -96,7 +113,7 @@ option{background:#111}
 </section>
 
 <section id="recu">
-<select id="type"><option>Reçu</option><option>Facture</option></select>
+<select id="type"><option>Reçu</option><option>Facture</option><option>Devis</option></select>
 <input id="ven" placeholder="Votre nom ou entreprise">
 <input id="coord" placeholder="Téléphone et adresse">
 <label>Votre logo (une seule fois)<input type="file" id="logo" accept="image/*"></label>
@@ -127,11 +144,36 @@ const charge=v=>$('load').hidden=!v;
 const souffle=()=>new Promise(r=>setTimeout(r,60));
 const AD=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;
 // Identifiant de TEST Google : à remplacer avant publication
-const PUB_ID='ca-app-pub-3940256099942544/1033173712';
-const preparer=()=>AD()&&AD().prepareInterstitial({adId:PUB_ID}).catch(()=>{});
-if(AD())AD().initialize().then(preparer).catch(()=>{});
-async function pub(){if(AD()){try{await AD().showInterstitial()}catch(e){}setTimeout(preparer,3000)}}
+const PUB_ID='ca-app-pub-3940256099942544/5224354917';
+let gagne=false, fini=null;
+const pret=AD()?(async()=>{const A=AD();await A.initialize();
+  await A.addListener('onRewardedVideoAdReward',()=>gagne=true);
+  for(const e of ['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow'])await A.addListener(e,()=>fini&&fini());
+})().catch(()=>{}):null;
+const demander=()=>new Promise(ok=>{
+  $('porte').hidden=false;
+  const r=v=>{$('porte').hidden=true;ok(v)};
+  $('oui').onclick=()=>r(true);$('non').onclick=()=>r(false);
+});
+async function videos(){
+  if(!AD())return true;
+  charge(false);if(!await demander())return false;
+  await pret;
+  for(let i=1;i<=2;i++){
+    charge(true);
+    try{
+      await AD().prepareRewardVideoAd({adId:PUB_ID});
+      gagne=false;const ferme=new Promise(r=>fini=r);
+      charge(false);AD().showRewardVideoAd().catch(()=>fini());await ferme;
+      await souffle();
+    }catch(e){return true} // aucune pub disponible : on ne bloque pas
+    if(!gagne){msg('Vidéo interrompue : PDF non téléchargé.');return false}
+  }
+  return true;
+}
 async function exporter(doc,nom){
+  if(!await videos())return false;
+  charge(true);
   const fichier=nom+'-'+Date.now()+'.pdf', P=window.Capacitor&&Capacitor.Plugins;
   if(P&&P.Filesystem){
     const f=await P.Filesystem.writeFile({path:fichier,data:await doc.saveAsBase64(),directory:'CACHE'});
@@ -140,7 +182,7 @@ async function exporter(doc,nom){
   }else{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await doc.save()],{type:'application/pdf'}));a.download=fichier;a.click();
   }
-  msg('PDF créé');await pub();
+  msg('PDF créé');return true;
 }
 async function lancer(f){
   if(!window.PDFLib)return msg('Connecte-toi à Internet puis rouvre la page.');
@@ -154,12 +196,6 @@ async function jpeg(file){
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
   return c.toDataURL('image/jpeg',0.7);
 }
-async function ocr(){
-  const f=$('fo').files[0];if(!f)return msg('Choisis une photo.');
-  msg('');charge(true);await souffle();
-  try{const r=await Tesseract.recognize(await jpeg(f),'fra');$('txt').value=r.data.text;msg('Vérifie et corrige le texte.')}
-  catch(e){msg('Lecture impossible. Vérifie Internet.')}finally{charge(false)}
-}
 const propre=s=>s.replace(/’/g,"'").replace(/œ/g,'oe').replace(/\u202f/g,' ').replace(/[^\n\x20-\xff]/g,'');
 function textePdf(){lancer(async()=>{
   const t=propre($('txt').value);if(!t.trim())return msg('Aucun texte à exporter.');
@@ -168,12 +204,6 @@ function textePdf(){lancer(async()=>{
   for(const par of t.split('\n')){let l='';for(const m of par.split(' ')){const e=l?l+' '+m:m;if(po.widthOfTextAtSize(e,12)>500&&l){lignes.push(l);l=m}else l=e}lignes.push(l)}
   let p,y=0;for(const l of lignes){if(y<50){p=d.addPage([595,842]);y=800}p.drawText(l,{x:45,y,size:12,font:po});y-=17}
   await exporter(d,'texte');
-})}
-function photosPdf(){lancer(async()=>{
-  const fs=[...$('fi').files];if(!fs.length)return msg('Choisis des photos.');
-  const d=await PDFLib.PDFDocument.create();
-  for(const f of fs){const im=await d.embedJpg(await jpeg(f));d.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}
-  await exporter(d,'photos');
 })}
 function fusion(){lancer(async()=>{
   const fs=[...$('fp').files];if(fs.length<2)return msg('Choisis au moins 2 PDF.');
@@ -205,15 +235,18 @@ function lettres(n){
 }
 const lire=(k,d)=>{try{return JSON.parse(localStorage[k])}catch(e){return d}};
 const garder=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch(e){msg('Mémoire pleine : donnée non gardée.')}};
-const fcfa=n=>propre(n.toLocaleString('fr-FR'))+' F CFA';
+const point=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const fcfa=n=>point(n)+' F CFA';
+const chiffres=v=>+v.replace(/\D/g,'');
+document.addEventListener('input',e=>{if(e.target.classList.contains('argent'))e.target.value=chiffres(e.target.value)?point(chiffres(e.target.value)):''});
 
 function article(){
   if($('arts').children.length>=15)return msg('15 articles maximum.');
   const l=document.createElement('div');l.className='art';
-  l.innerHTML='<input placeholder="Article ou motif"><input type="number" min="1" value="1" aria-label="Quantité"><input type="number" min="0" placeholder="Prix">';
+  l.innerHTML='<input placeholder="Article ou motif"><input type="number" min="1" value="1" aria-label="Quantité"><input class="argent" inputmode="numeric" placeholder="Prix">';
   l.oninput=total;$('arts').appendChild(l);
 }
-const articles=()=>[...$('arts').children].map(l=>{const [a,q,p]=[...l.children].map(i=>i.value);return {a:a.trim(),q:Math.round(+q),p:Math.round(+p)}}).filter(x=>x.a&&x.q>0&&x.p>0);
+const articles=()=>[...$('arts').children].map(l=>{const [a,q,p]=[...l.children].map(i=>i.value);return {a:a.trim(),q:Math.round(+q),p:chiffres(p)}}).filter(x=>x.a&&x.q>0&&x.p>0);
 const somme=l=>l.reduce((s,x)=>s+x.q*x.p,0);
 function total(){$('tot').textContent='Total : '+fcfa(somme(articles()))}
 
@@ -228,40 +261,50 @@ function effacer(){sx.clearRect(0,0,sig.width,sig.height);localStorage.removeIte
 $('logo').onchange=async()=>{const f=$('logo').files[0];if(f)try{garder('logo',await jpeg(f));msg('Logo enregistré.')}catch(e){msg('Image illisible.')}};
 
 async function pdfRecu(r){
-  const d=await PDFLib.PDFDocument.create(), p=d.addPage([595,842]);
-  const n=await d.embedFont('Helvetica'), g=await d.embedFont('Helvetica-Bold');
-  const ecrire=(t,x,y,s=12,f=n)=>p.drawText(propre(String(t)),{x,y,size:s,font:f});
+  const {rgb,degrees}=PDFLib, d=await PDFLib.PDFDocument.create();
+  const recu=r.type==='Reçu', devis=r.type==='Devis', H=recu?480+r.arts.length*18:842;
+  const p=d.addPage([595,H]), n=await d.embedFont('Helvetica'), g=await d.embedFont('Helvetica-Bold');
+  const C=recu?rgb(.02,.45,.3):devis?rgb(.85,.4,.02):rgb(.08,.17,.45), or=rgb(.95,.72,.05), blanc=rgb(1,1,1), pale=recu?rgb(.93,.98,.94):devis?rgb(1,.96,.9):rgb(.93,.95,1);
+  const ecrire=(t,x,y,s=11,f=n,color=rgb(.1,.1,.1))=>p.drawText(propre(String(t)),{x,y,size:s,font:f,color});
+  const boite=(x,y,width,height,color,bord,e=1,tirets)=>p.drawRectangle({x,y,width,height,color,borderColor:bord,borderWidth:bord?e:0,borderDashArray:tirets});
   const image=async(im,x,y,w,h)=>p.drawImage(im,{x,y,...im.scaleToFit(w,h)});
-  const logo=lire('logo'), s=lire('sig');
-  if(logo)await image(await d.embedJpg(logo),440,730,110,80);
-  ecrire(r.ven,45,790,18,g);ecrire(r.coord,45,772);
-  ecrire(r.type.toUpperCase()+' N° '+r.num,45,715,20,g);
-  ecrire('Date : '+r.date,45,695);ecrire('Client : '+r.cli,45,677);
-  let y=635;
-  ecrire('Désignation',45,y,12,g);ecrire('Qté',320,y,12,g);ecrire('Prix',370,y,12,g);ecrire('Montant',470,y,12,g);
-  for(const x of r.arts){y-=22;ecrire(x.a.slice(0,42),45,y);ecrire(x.q,320,y);ecrire(x.p,370,y);ecrire(x.q*x.p,470,y)}
-  const t=somme(r.arts);y-=40;ecrire('TOTAL : '+fcfa(t),45,y,16,g);
-  let ligne='Arrêté à la somme de';
-  for(const m of (lettres(t)+(t%1e6===0&&t?' de':'')+' francs CFA.').split(' ')){
-    if((ligne+' '+m).length>80){y-=17;ecrire(ligne,45,y+0);ligne=m}else ligne+=' '+m;
-  }
-  y-=17;ecrire(ligne,45,y);
-  ecrire('Signature',380,y-30);
-  if(s)await image(await d.embedPng(s),380,y-110,170,70);
+  const t=somme(r.arts), logo=lire('logo'), s=lire('sig');
+  if(recu){boite(12,12,571,H-24,pale,C,3,[10,6]);boite(22,22,551,H-44,undefined,or,1)}
+  else{boite(14,14,567,H-28,undefined,C,4);boite(22,22,551,H-44,undefined,or,1.5);boite(22,H-122,551,100,C)}
+  const ht=recu?C:blanc;
+  ecrire(r.ven,40,H-58,19,g,ht);ecrire(r.coord,40,H-76,11,n,ht);
+  ecrire((recu?'REÇU DE PAIEMENT':r.type.toUpperCase())+' N° '+r.num,40,H-108,16,g,recu?C:or);
+  if(logo)await image(await d.embedJpg(logo),465,H-112,90,80);
+  ecrire('Date : '+r.date,40,H-145);
+  ecrire((recu?'Reçu de : ':devis?'Devis pour : ':'Facturé à : ')+r.cli,40,H-165,13,g,C);
+  let y=H-200;
+  boite(36,y-7,523,22,C);
+  [['Désignation',42],['Qté',300],['Prix',355],['Montant',465]].forEach(([a,x])=>ecrire(a,x,y,11,g,blanc));
+  r.arts.forEach((a,i)=>{y-=18;if(i%2)boite(36,y-5,523,18,recu?blanc:pale);ecrire(a.a.slice(0,40),42,y);ecrire(point(a.q),300,y);ecrire(point(a.p),355,y);ecrire(point(a.q*a.p),465,y)});
+  y-=48;boite(300,y-10,259,32,or);ecrire((recu?'PAYÉ : ':devis?'ESTIMATION : ':'NET À PAYER : ')+fcfa(t),308,y,13,g);
+  y-=34;let ligne=recu?'La somme de':'Arrêté à la somme de';
+  for(const m of (lettres(t)+(t%1e6===0?' de':'')+' francs CFA.').split(' ')){if((ligne+' '+m).length>85){ecrire(ligne,40,y);y-=15;ligne=m}else ligne+=' '+m}
+  ecrire(ligne,40,y);
+  if(recu)p.drawText('PAYE',{x:70,y:60,size:58,font:g,color:C,opacity:.2,rotate:degrees(20)});
+  if(devis)ecrire('Valable 30 jours. Bon pour accord (client) :',40,y-40,11,g,C);
+  if(!recu&&!devis)ecrire('Merci pour votre confiance.',40,50,12,g,C);
+  ecrire('Signature',390,y-35,11,g,C);
+  if(s)await image(await d.embedPng(s),390,y-110,150,70);
   return d;
 }
 function recu(){lancer(async()=>{
-  const r={type:$('type').value,ven:$('ven').value.trim(),coord:$('coord').value.trim(),cli:$('cli').value.trim(),arts:articles(),num:Date.now().toString().slice(-8),date:new Date().toLocaleDateString('fr-FR')};
+  const type=$('type').value, nums=lire('nums',{}), n=(nums[type]||0)+1;
+  const r={type,ven:$('ven').value.trim(),coord:$('coord').value.trim(),cli:$('cli').value.trim(),arts:articles(),num:String(n).padStart(4,'0'),date:new Date().toLocaleDateString('fr-FR')};
   if(!r.ven||!r.cli||!r.arts.length)return msg('Remplis votre nom, le client et au moins un article.');
   garder('vendeur',{ven:r.ven,coord:r.coord});
-  await exporter(await pdfRecu(r),r.type==='Facture'?'facture':'recu');
-  garder('histo',[r,...lire('histo',[])].slice(0,50));historique();
+  if(!await exporter(await pdfRecu(r),type+'-'+r.num))return;
+  nums[type]=n;garder('nums',nums);garder('histo',[r,...lire('histo',[])].slice(0,50));historique();
 })}
 function historique(){
   $('histo').textContent='';
   for(const r of lire('histo',[])){
     const b=document.createElement('button');b.className='a ret';
-    b.textContent=r.date+' | '+r.cli+' | '+fcfa(somme(r.arts));
+    b.textContent=r.type+' '+r.num+' | '+r.cli+' | '+fcfa(somme(r.arts));
     b.onclick=()=>lancer(async()=>exporter(await pdfRecu(r),'copie'));
     $('histo').appendChild(b);
   }
@@ -294,31 +337,70 @@ function compresser(){lancer(async()=>{
 })}
 
 let photo=null,tour=0;
-async function charger(){const f=$('fs').files[0];if(!f)return;charge(true);try{photo=await createImageBitmap(f);tour=0;apercu()}catch(e){msg('Image illisible.')}charge(false)}
+const curseurs=()=>[...document.querySelectorAll('#scan [type=range]')];
+const lum=(a,i)=>.3*a[i]+.59*a[i+1]+.11*a[i+2];
+const toile=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+// devine le cadrage du document et le meilleur filtre
+function analyser(im){
+  const k=200/Math.max(im.width,im.height), c=toile(Math.round(im.width*k),Math.round(im.height*k)), x=c.getContext('2d');
+  x.drawImage(im,0,0,c.width,c.height);
+  const p=x.getImageData(0,0,c.width,c.height).data, W=c.width,H=c.height;
+  let s=0,sat=0;for(let i=0;i<p.length;i+=4){s+=lum(p,i);sat+=Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])}
+  const n=W*H, seuil=s/n, col=Array(W).fill(0), lig=Array(H).fill(0);
+  for(let y=0;y<H;y++)for(let z=0;z<W;z++)if(lum(p,(y*W+z)*4)>seuil){col[z]++;lig[y]++}
+  const bord=(t,max)=>{let a=t.findIndex(v=>v>max*.4),b=t.length-1;while(b>0&&t[b]<=max*.4)b--;
+    return a<0?[0,0]:[a,t.length-1-b].map(v=>Math.min(40,Math.floor(v*100/t.length)))};
+  const [h,b]=bord(lig,W),[g,d]=bord(col,H);
+  return {m:[h,b,g,d],mode:sat/n>35?'auto':'nb'};
+}
+function traiter(src,m,mode,t){
+  const [h,b,g,d]=m.map(v=>v/100), sw=src.width*(1-g-d), sh=src.height*(1-h-b), k=Math.min(1,1400/Math.max(sw,sh)), w=Math.round(sw*k), ht=Math.round(sh*k);
+  const c=toile(t%2?ht:w,t%2?w:ht), x=c.getContext('2d');
+  x.translate(c.width/2,c.height/2);x.rotate(t*Math.PI/2);x.drawImage(src,src.width*g,src.height*h,sw,sh,-w/2,-ht/2,w,ht);x.setTransform(1,0,0,1,0,0);
+  if(mode==='c')return c;
+  const im=x.getImageData(0,0,c.width,c.height), p=im.data;
+  const petit=toile(c.width>>5,c.height>>5);petit.getContext('2d').drawImage(c,0,0,petit.width,petit.height);
+  const u=toile(c.width,c.height), ux=u.getContext('2d');ux.drawImage(petit,0,0,c.width,c.height);
+  const f=ux.getImageData(0,0,c.width,c.height).data;
+  for(let i=0;i<p.length;i+=4){
+    if(mode==='auto'){const q=235/Math.max(90,lum(f,i));for(let j=0;j<3;j++)p[i+j]=(p[i+j]*q-128)*1.15+128;continue}
+    let v=lum(p,i);if(mode==='nb')v=v/(lum(f,i)+1)>.85?255:v*.5;p[i]=p[i+1]=p[i+2]=v;
+  }
+  x.putImageData(im,0,0);return c;
+}
+async function charger(){
+  const f=$('fs').files[0];if(!f)return;charge(true);await souffle();
+  try{photo=await createImageBitmap(f);tour=0;const a=analyser(photo);curseurs().forEach((r,i)=>r.value=a.m[i]);$('filtre').value=a.mode;apercu();msg('Image améliorée. Ajuste si besoin.')}
+  catch(e){msg('Image illisible.')}
+  charge(false);
+}
 function apercu(){
   if(!photo)return;
-  const [h,b,g,dr]=[...document.querySelectorAll('#scan [type=range]')].map(i=>i.value/100);
-  const sw=photo.width*(1-g-dr), sh=photo.height*(1-h-b), k=Math.min(1,1400/Math.max(sw,sh)), w=Math.round(sw*k), ht=Math.round(sh*k);
-  const c=$('prev'), x=c.getContext('2d'), cote=tour%2;
-  c.width=cote?ht:w;c.height=cote?w:ht;
-  x.translate(c.width/2,c.height/2);x.rotate(tour*Math.PI/2);x.drawImage(photo,photo.width*g,photo.height*h,sw,sh,-w/2,-ht/2,w,ht);x.setTransform(1,0,0,1,0,0);
-  const mode=$('filtre').value;if(mode==='c')return;
-  const im=x.getImageData(0,0,c.width,c.height), p=im.data;
-  // fond estimé par une copie très floue : sert à effacer les ombres
-  const t=document.createElement('canvas');t.width=Math.max(1,c.width>>5);t.height=Math.max(1,c.height>>5);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
-  const u=document.createElement('canvas');u.width=c.width;u.height=c.height;const ux=u.getContext('2d');ux.drawImage(t,0,0,c.width,c.height);
-  const f=ux.getImageData(0,0,c.width,c.height).data, lum=(a,i)=>.3*a[i]+.59*a[i+1]+.11*a[i+2];
-  for(let i=0;i<p.length;i+=4){let v=lum(p,i);if(mode==='nb')v=v/(lum(f,i)+1)>.85?255:v*.5;p[i]=p[i+1]=p[i+2]=v}
-  x.putImageData(im,0,0);
+  const r=traiter(photo,curseurs().map(i=>+i.value),$('filtre').value,tour), c=$('prev');
+  c.width=r.width;c.height=r.height;c.getContext('2d').drawImage(r,0,0);
 }
 function scanPdf(){lancer(async()=>{
   const c=$('prev');if(!photo)return msg('Choisis une photo.');
-  const d=await PDFLib.PDFDocument.create(), im=await d.embedJpg(c.toDataURL('image/jpeg',.8));
-  d.addPage([595,595*c.height/c.width]).drawImage(im,{x:0,y:0,width:595,height:595*c.height/c.width});
+  const d=await PDFLib.PDFDocument.create(), im=await d.embedJpg(c.toDataURL('image/jpeg',.85)), h=595*c.height/c.width;
+  d.addPage([595,h]).drawImage(im,{x:0,y:0,width:595,height:h});
   await exporter(d,'scan');
 })}
+async function ocr(){
+  if(!photo)return msg('Choisis une photo.');
+  charge(true);await souffle();
+  try{const r=await Tesseract.recognize($('prev').toDataURL('image/jpeg',.9),'fra');go('ocr');$('txt').value=r.data.text;msg('Vérifie et corrige le texte.')}
+  catch(e){msg('Lecture impossible. Vérifie Internet.')}
+  charge(false);
+}
+function photosPdf(){lancer(async()=>{
+  const fs=[...$('fi').files];if(!fs.length)return msg('Choisis des photos.');
+  const d=await PDFLib.PDFDocument.create();
+  for(const f of fs){const s=await createImageBitmap(f), a=analyser(s), c=traiter(s,a.m,a.mode,0), im=await d.embedJpg(c.toDataURL('image/jpeg',.75));
+    d.addPage([c.width,c.height]).drawImage(im,{x:0,y:0,width:c.width,height:c.height})}
+  await exporter(d,'photos');
+})}
 function ajoutDette(){
-  const n=$('dn').value.trim(), t=$('dt').value.replace(/\D/g,''), m=Math.round(+$('dm').value);
+  const n=$('dn').value.trim(), t=$('dt').value.replace(/\D/g,''), m=chiffres($('dm').value);
   if(!n||!(m>0))return msg('Indique le nom et le montant.');
   garder('dettes',[{n,t,m,d:new Date().toLocaleDateString('fr-FR')},...lire('dettes',[])]);
   $('dn').value=$('dt').value=$('dm').value='';voirDettes();
@@ -337,4 +419,5 @@ function voirDettes(){
   });
 }
 voirDettes();
+document.addEventListener('change',e=>{if(e.target.type==='file')e.target.parentElement.classList.toggle('plein',e.target.files.length>0)});
 </script></body></html>
