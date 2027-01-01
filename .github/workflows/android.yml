@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -32,3 +34,9 @@ jobs:
         with:
           name: scan-anti-galere-apk
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publier dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk scan-anti-galere.apk
+          gh release create "v${{ github.run_number }}" scan-anti-galere.apk --title "Scan Anti-Galere v${{ github.run_number }}" --notes "APK de test" --target "${{ github.sha }}"
