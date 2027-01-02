@@ -51,4 +51,4 @@ jobs:
         run: |
           cp app/android/app/build/outputs/apk/release/app-release.apk scan-anti-galere.apk
           cp app/android/app/build/outputs/bundle/release/app-release.aab scan-anti-galere.aab
-          gh release create "v${{ github.run_number }}" scan-anti-galere.apk scan-anti-galere.aab --title "Scan Anti-Galere v${{ github.run_number }}" --notes "Version signee" --target "$(git rev-parse origin/main)"
+          gh release create "v${{ github.run_number }}" scan-anti-galere.apk scan-anti-galere.aab --title "Scan Anti-Galere v${{ github.run_number }}" --notes "Version signee"
