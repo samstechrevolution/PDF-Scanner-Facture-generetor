@@ -60,6 +60,7 @@ label.plein::after{content:"✓"}
 #porte{position:fixed;inset:0;background:#000d;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px}
 #porte[hidden]{display:none}#porte>div{border:2px solid #ffcc00;border-radius:24px;padding:20px;background:#140406}
 .puce{background:#222;color:#fc0;border:1px solid #fc0;border-radius:20px;padding:8px 12px;margin:3px}
+#vignettes{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.vig{flex:0 0 96px;background:#111;color:#fff;border:2px solid #444;border-radius:12px;padding:6px;font-size:12px}.vig.on{border-color:#ffcc00}.vig canvas{display:block;width:100%;height:80px;object-fit:contain}
 </style></head><body>
 <h1>Scan Anti-Galère</h1>
 <div class="orbe"></div><div class="orbe o2"></div><div class="orbe o3"></div>
@@ -68,15 +69,21 @@ label.plein::after{content:"✓"}
 <div id="load" hidden><i></i><i></i><i></i></div><button id="ret" hidden onclick="go(PARENT[vue]||'home')" aria-label="Retour">←</button><p id="msg"></p>
 
 <section id="home" class="on"><div class="menu">
-<button onclick="go('gv')"><b>🛒</b><span>Vendre<small>Factures, impayés, bilan, catalogue</small></span></button>
-<button onclick="go('gs')"><b>✨</b><span>Scanner<small>Photo, texte, photos en PDF</small></span></button>
-<button onclick="go('gp')"><b>📄</b><span>Outils PDF<small>Fusionner et compresser</small></span></button>
-<button onclick="go('shop')"><b>⭐</b><span>Boutique<small>Sans pub, sans filigrane</small></span></button>
-<button onclick="go('infos')"><b>ℹ️</b><span>Infos et sauvegarde<small>Règles et confidentialité</small></span></button>
+<button onclick="go('scan')"><b>✨</b><span>Scanner une photo<small>Amélioration et lecture du texte</small></span></button>
+<button onclick="go('img')"><b>🖼️</b><span>Photos en PDF<small>Plusieurs photos, un fichier</small></span></button>
+<button onclick="go('fus')"><b>🔗</b><span>Fusionner des PDF<small>Réunir des documents</small></span></button>
+<button onclick="go('comp')"><b>🗜️</b><span>Compresser un PDF<small>Pour les envois et dépôts</small></span></button>
+<button onclick="go('multi')"><b>📚</b><span>Dossier multipage<small>Plusieurs scans, un PDF</small></span></button>
+<button onclick="go('cni')"><b>🪪</b><span>Carte recto-verso<small>Les deux faces sur une page</small></span></button>
+<button onclick="go('ext')"><b>✂️</b><span>Extraire des pages<small>Garder seulement l’utile</small></span></button>
+<button onclick="go('red')"><b>📉</b><span>Alléger une photo<small>Sous le poids demandé</small></span></button>
+<button onclick="go('shop')"><b>⭐</b><span>Boutique<small>Abonnements</small></span></button>
+<button onclick="go('infos')"><b>ℹ️</b><span>Infos<small>Règles et confidentialité</small></span></button>
 </div></section>
 
 <section id="ocr">
 <textarea id="txt" rows="12" placeholder="Le texte apparaît ici"></textarea>
+<button class="a ret" onclick="partagerTexte()">Partager ou copier le texte</button>
 <button class="a" onclick="textePdf()">Exporter en PDF</button>
 </section>
 
@@ -90,46 +97,31 @@ label.plein::after{content:"✓"}
 <button class="a" onclick="fusion()">Fusionner et exporter</button>
 </section>
 
-<section id="gv"><div class="menu">
-<button onclick="go('recu')"><b>🧾</b><span>Facture, reçu, devis<small>QR code et envoi WhatsApp</small></span></button>
-<button onclick="go('dette')"><b>💰</b><span>Impayés<small>Rappels aux clients</small></span></button>
-<button onclick="go('bilan')"><b>📊</b><span>Bilan des ventes<small>Jour, mois, meilleurs articles</small></span></button>
-<button onclick="go('cata')"><b>📚</b><span>Catalogue<small>Articles et prix enregistrés</small></span></button>
-</div></section>
-<section id="gs"><div class="menu">
-<button onclick="go('scan')"><b>✨</b><span>Scanner une photo<small>Amélioration et lecture du texte</small></span></button>
-<button onclick="go('img')"><b>🖼️</b><span>Photos en PDF<small>Plusieurs photos, un fichier</small></span></button>
-</div></section>
-<section id="gp"><div class="menu">
-<button onclick="go('fus')"><b>🔗</b><span>Fusionner des PDF<small>Réunir des documents</small></span></button>
-<button onclick="go('comp')"><b>🗜️</b><span>Compresser un PDF<small>Pour les envois et dépôts</small></span></button>
-</div></section>
-<section id="bilan"><h2 id="jour"></h2><h2 id="mois"></h2><p>Meilleurs articles du mois</p><p id="top" style="white-space:pre-line"></p><p>Comptez une vente une seule fois : facture ou reçu.</p></section>
-<section id="cata"><p>Touchez un article pour le retirer.</p><div id="liste"></div></section>
+<section id="multi"><p>Dans « Scanner une photo », touchez « Ajouter comme page » après chaque photo.</p><button class="a ret" onclick="go('scan')">Scanner une page</button><button class="a" onclick="pagesPdf()">Créer le PDF</button><button class="a ret" onclick="pages=[];msg('Pages effacées.')">Recommencer</button></section>
+<section id="cni"><label>Recto<input type="file" id="recto" accept="image/*"></label><label>Verso<input type="file" id="verso" accept="image/*"></label><button class="a" onclick="carte()">Créer le PDF</button></section>
+<section id="ext"><label>PDF<input type="file" id="pdfx" accept="application/pdf"></label><input id="liste" placeholder="Pages à garder, ex : 1-3,5"><button class="a" onclick="extraire()">Extraire</button></section>
+<section id="red"><label>Photo<input type="file" id="gros" accept="image/*"></label><select id="poids"><option value="100">Moins de 100 Ko</option><option value="200" selected>Moins de 200 Ko</option><option value="500">Moins de 500 Ko</option></select><button class="a" onclick="reduire()">Alléger</button></section>
 <section id="shop"><h2>Boutique</h2><div id="offres"></div><p>Renouvellement mensuel, résiliable dans Google Play.</p><button class="a ret" onclick="verifierAbos()">Restaurer mes achats</button></section>
 
 <section id="infos">
-<button class="a ret" onclick="sauver()">Sauvegarder mes données</button>
-<label>Restaurer une sauvegarde<input type="file" accept=".json,application/json" onchange="restaurer(this)"></label>
 <iframe src="confidentialite.html" title="Règles et confidentialité" style="width:100%;height:65vh;border:1px solid #fc0;border-radius:14px"></iframe>
 </section>
 
 <section id="scan">
-<label>Photo à nettoyer<input type="file" id="fs" accept="image/*" onchange="charger()"></label>
-<select id="filtre" onchange="apercu()"><option value="auto">Amélioration automatique</option><option value="nb">Noir et blanc, sans ombres</option><option value="gris">Gris</option><option value="c">Couleur</option></select>
-<button class="a ret" onclick="tour++;apercu()">Pivoter</button>
+<label>Photo ou PDF à améliorer<input type="file" id="fs" accept="image/*,application/pdf" onchange="charger()"></label>
+<select id="filtre" hidden><option value="c"></option><option value="auto"></option><option value="vif"></option><option value="clair"></option><option value="ombres"></option><option value="gris"></option><option value="nb"></option><option value="fort"></option><option value="net"></option><option value="eco"></option></select>
+<div id="vignettes"></div>
+<p>Contraste</p><input type="range" id="contraste" min="50" max="180" value="100" onchange="apercu()">
+<p>Luminosité</p><input type="range" id="lumi" min="-70" max="70" value="0" onchange="apercu()">
+<button class="a ret" onclick="tour++;apercu();vignettes()">Pivoter</button>
 <p>Recadrage : haut, bas, gauche, droite</p>
 <input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()"><input type="range" max="40" value="0" oninput="apercu()">
 <canvas id="prev" width="0" height="0"></canvas>
 <button class="a" onclick="scanPdf()">Exporter en PDF</button>
+<button class="a ret" onclick="ajouterPage()">Ajouter comme page</button>
 <button class="a ret" onclick="ocr()">Lire le texte</button>
 </section>
 
-<section id="dette">
-<input id="dn" placeholder="Nom du client"><input id="dt" type="tel" placeholder="Numéro WhatsApp"><input id="dm" class="argent" inputmode="numeric" placeholder="Montant dû (F CFA)">
-<button class="a" onclick="ajoutDette()">Ajouter</button>
-<h2 id="du"></h2><div id="dettes"></div>
-</section>
 
 <section id="comp">
 <select id="cible"><option value="0.5">Moins de 500 Ko</option><option value="1" selected>Moins de 1 Mo</option><option value="2">Moins de 2 Mo</option></select>
@@ -137,33 +129,12 @@ label.plein::after{content:"✓"}
 <button class="a" onclick="compresser()">Compresser</button>
 </section>
 
-<section id="recu">
-<select id="type"><option>Reçu</option><option>Facture</option><option>Devis</option></select>
-<input id="ven" placeholder="Votre nom ou entreprise">
-<input id="coord" placeholder="Téléphone et adresse">
-<label>Votre logo (une seule fois)<input type="file" id="logo" accept="image/*"></label>
-<input id="momo" inputmode="tel" placeholder="Votre numéro Mobile Money (QR)">
-<select id="connus" onchange="clientConnu(this)"><option value="">Client déjà enregistré…</option></select>
-<input id="cli" placeholder="Nom du client"><input id="tel" type="tel" placeholder="WhatsApp du client">
-<div id="puces"></div>
-<div id="arts"></div>
-<button class="a ret" onclick="article()">+ Ajouter un article</button>
-<h2 id="tot">Total : 0 F CFA</h2>
-<input id="avance" class="argent" inputmode="numeric" placeholder="Avance versée (si paiement partiel)">
-<p>Signez au doigt (gardée pour la prochaine fois)</p>
-<canvas id="sig" width="600" height="220"></canvas>
-<button class="a ret" onclick="effacer()">Effacer la signature</button>
-<button class="a" onclick="recu()">Créer le PDF</button>
-<h2>Historique</h2><div id="histo"></div>
-</section>
 
 
 <script src="pdf-lib.min.js"></script>
 <script src="pdf.min.js"></script>
-<script src="qrcode.js"></script>
 <script>
 window.PDFLib||document.write('<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"><\/script>');
-window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>');
 window.pdfjsLib||document.write('<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"><\/script>');
 </script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -280,27 +251,21 @@ function article(v){
 }
 const articles=()=>[...$('arts').children].map(l=>{const [a,q,p]=[...l.children].map(i=>i.value);return {a:a.trim(),q:Math.round(+q),p:chiffres(p)}}).filter(x=>x.a&&x.q>0&&x.p>0);
 const somme=l=>l.reduce((s,x)=>s+x.q*x.p,0);
-function total(){$('tot').textContent='Total : '+fcfa(somme(articles()))}
+function total(){$('tot').textContent='Total : '+fcfa(net({arts:articles(),remise:taux('remise'),tva:taux('tva')}))}
 
-const sig=$('sig'), sx=sig.getContext('2d');let trace=false;
-sx.lineWidth=4;sx.lineCap='round';
-const pos=e=>{const r=sig.getBoundingClientRect();return [(e.clientX-r.left)*sig.width/r.width,(e.clientY-r.top)*sig.height/r.height]};
-sig.onpointerdown=e=>{trace=true;sig.setPointerCapture(e.pointerId);sx.beginPath();sx.moveTo(...pos(e))};
-sig.onpointermove=e=>{if(trace){sx.lineTo(...pos(e));sx.stroke()}};
-sig.onpointerup=sig.onpointercancel=()=>{if(trace){trace=false;garder('sig',sig.toDataURL())}};
 function effacer(){sx.clearRect(0,0,sig.width,sig.height);localStorage.removeItem('sig')}
 
-$('logo').onchange=async()=>{const f=$('logo').files[0];if(f)try{garder('logo',await jpeg(f));msg('Logo enregistré.')}catch(e){msg('Image illisible.')}};
 
 async function pdfRecu(r){
   const {rgb,degrees}=PDFLib, d=await PDFLib.PDFDocument.create();
   const recu=r.type==='Reçu', devis=r.type==='Devis', H=recu?480+r.arts.length*18:842;
   const p=d.addPage([595,H]), n=await d.embedFont('Helvetica'), g=await d.embedFont('Helvetica-Bold');
-  const C=recu?rgb(.02,.45,.3):devis?rgb(.85,.4,.02):rgb(.08,.17,.45), or=rgb(.95,.72,.05), blanc=rgb(1,1,1), pale=recu?rgb(.93,.98,.94):devis?rgb(1,.96,.9):rgb(.93,.95,1);
+  let C=recu?rgb(.02,.45,.3):devis?rgb(.85,.4,.02):rgb(.08,.17,.45), or=rgb(.95,.72,.05), blanc=rgb(1,1,1), pale=recu?rgb(.93,.98,.94):devis?rgb(1,.96,.9):rgb(.93,.95,1);
+  C=couleurPdf(C);
   const ecrire=(t,x,y,s=11,f=n,color=rgb(.1,.1,.1))=>p.drawText(propre(String(t)),{x,y,size:s,font:f,color});
   const boite=(x,y,width,height,color,bord,e=1,tirets)=>p.drawRectangle({x,y,width,height,color,borderColor:bord,borderWidth:bord?e:0,borderDashArray:tirets});
   const image=async(im,x,y,w,h)=>p.drawImage(im,{x,y,...im.scaleToFit(w,h)});
-  const t=somme(r.arts), paye=!devis&&r.avance>0&&r.avance<t?r.avance:0, logo=lire('logo'), s=lire('sig');
+  const t=net(r), paye=!devis&&r.avance>0&&r.avance<t?r.avance:0, logo=lire('logo'), s=lire('sig');
   if(recu){boite(12,12,571,H-24,pale,C,3,[10,6]);boite(22,22,551,H-44,undefined,or,1)}
   else{boite(14,14,567,H-28,undefined,C,4);boite(22,22,551,H-44,undefined,or,1.5);boite(22,H-122,551,100,C)}
   const ht=recu?C:blanc;
@@ -313,6 +278,7 @@ async function pdfRecu(r){
   boite(36,y-7,523,22,C);
   [['Désignation',42],['Qté',300],['Prix',355],['Montant',465]].forEach(([a,x])=>ecrire(a,x,y,11,g,blanc));
   r.arts.forEach((a,i)=>{y-=18;if(i%2)boite(36,y-5,523,18,recu?blanc:pale);ecrire(a.a.slice(0,40),42,y);ecrire(point(a.q),300,y);ecrire(point(a.p),355,y);ecrire(point(a.q*a.p),465,y)});
+  if(r.remise||r.tva){y-=20;ecrire('Sous-total : '+fcfa(somme(r.arts))+(r.remise?'   Remise : '+r.remise+' %':'')+(r.tva?'   TVA : '+r.tva+' %':''),40,y,11,g,C)}
   y-=48;boite(300,y-10,259,32,or);ecrire((recu?'PAYÉ : ':devis?'ESTIMATION : ':'NET À PAYER : ')+fcfa(recu&&paye?paye:paye?t-paye:t),308,y,13,g);
   if(paye){y-=28;ecrire('Total : '+fcfa(t)+'   Avance : '+fcfa(paye)+'   Reste : '+fcfa(t-paye),40,y,11,g,C)}
   y-=34;let ligne=recu?'La somme de':'Arrêté à la somme de';
@@ -328,7 +294,7 @@ async function pdfRecu(r){
 }
 function recu(){lancer(async()=>{
   const type=$('type').value, nums=lire('nums',{}), n=(nums[type]||0)+1;
-  const r={type,ven:$('ven').value.trim(),coord:$('coord').value.trim(),cli:$('cli').value.trim(),tel:$('tel').value.trim(),momo:$('momo').value.trim(),avance:chiffres($('avance').value),arts:articles(),num:String(n).padStart(4,'0'),date:new Date().toLocaleDateString('fr-FR')};
+  const r={type,ven:$('ven').value.trim(),coord:$('coord').value.trim(),cli:$('cli').value.trim(),tel:$('tel').value.trim(),momo:$('momo').value.trim(),avance:chiffres($('avance').value),remise:taux('remise'),tva:taux('tva'),arts:articles(),num:String(n).padStart(4,'0'),date:new Date().toLocaleDateString('fr-FR')};
   if(!r.ven||!r.cli||!r.arts.length)return msg('Remplis votre nom, le client et au moins un article.');
   garder('vendeur',{ven:r.ven,coord:r.coord,momo:r.momo});
   if(!await exporter(await pdfRecu(r),type+'-'+r.num,'Bonjour '+r.cli+', voici votre '+type.toLowerCase()+' N° '+r.num+'. Merci. '+r.ven))return;
@@ -337,17 +303,14 @@ function recu(){lancer(async()=>{
 })}
 function historique(){
   $('histo').textContent='';
-  for(const r of lire('histo',[])){
+  for(const r of lire('histo',[]).slice(0,pro()?50:10)){
     const b=document.createElement('button');b.className='a ret';
-    b.textContent=r.type+' '+r.num+' | '+r.cli+' | '+fcfa(somme(r.arts));
+    b.textContent=r.type+' '+r.num+' | '+r.cli+' | '+fcfa(net(r));
     b.onclick=()=>lancer(async()=>exporter(await pdfRecu(r),'copie'));
     $('histo').appendChild(b);
     if(r.type==='Devis')$('histo').appendChild(bouton('↳ Transformer en facture',()=>remplir(r,'Facture'),'a'));
   }
 }
-const v0=lire('vendeur',{});$('ven').value=v0.ven||'';$('coord').value=v0.coord||'';
-const s0=lire('sig');if(s0){const i=new Image();i.onload=()=>sx.drawImage(i,0,0);i.src=s0}
-article();historique();
 
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=window.Capacitor?'pdf.worker.min.js':'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 function compresser(){lancer(async()=>{
@@ -373,7 +336,7 @@ function compresser(){lancer(async()=>{
 })}
 
 let photo=null,tour=0;
-const curseurs=()=>[...document.querySelectorAll('#scan [type=range]')];
+const curseurs=()=>[...document.querySelectorAll('#scan [type=range]:not([id])')];
 const lum=(a,i)=>.3*a[i]+.59*a[i+1]+.11*a[i+2];
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
 // devine le cadrage du document et le meilleur filtre
@@ -393,32 +356,82 @@ function traiter(src,m,mode,t){
   const [h,b,g,d]=m.map(v=>v/100), sw=src.width*(1-g-d), sh=src.height*(1-h-b), k=Math.min(1,1400/Math.max(sw,sh)), w=Math.round(sw*k), ht=Math.round(sh*k);
   const c=toile(t%2?ht:w,t%2?w:ht), x=c.getContext('2d');
   x.translate(c.width/2,c.height/2);x.rotate(t*Math.PI/2);x.drawImage(src,src.width*g,src.height*h,sw,sh,-w/2,-ht/2,w,ht);x.setTransform(1,0,0,1,0,0);
+  return filtrer(c,mode);
+}
+const FILTRES=[['c','Original'],['auto','Auto'],['vif','Couleurs vives'],['clair','Éclairci'],['ombres','Sans ombres'],['gris','Gris'],['nb','Noir et blanc'],['fort','N&B renforcé'],['net','Texte net'],['eco','Économie d’encre']];
+let pdfSrc=null;
+function filtrer(c,mode){
   if(mode==='c')return c;
-  const im=x.getImageData(0,0,c.width,c.height), p=im.data;
+  const x=c.getContext('2d'), im=x.getImageData(0,0,c.width,c.height), p=im.data, W=c.width;
   const petit=toile(c.width>>5,c.height>>5);petit.getContext('2d').drawImage(c,0,0,petit.width,petit.height);
   const u=toile(c.width,c.height), ux=u.getContext('2d');ux.drawImage(petit,0,0,c.width,c.height);
   const f=ux.getImageData(0,0,c.width,c.height).data;
   for(let i=0;i<p.length;i+=4){
-    if(mode==='auto'){const q=235/Math.max(90,lum(f,i));for(let j=0;j<3;j++)p[i+j]=(p[i+j]*q-128)*1.15+128;continue}
-    let v=lum(p,i);if(mode==='nb')v=v/(lum(f,i)+1)>.85?255:v*.5;p[i]=p[i+1]=p[i+2]=v;
+    const v=lum(p,i), bg=lum(f,i), q=235/Math.max(90,bg);
+    for(let j=0;j<3;j++){const o=p[i+j];
+      p[i+j]=mode==='auto'||mode==='net'?(o*q-128)*1.15+128
+        :mode==='vif'?(v+(o-v)*1.6-128)*1.15+133
+        :mode==='clair'?o*1.1+30
+        :mode==='ombres'?o*q
+        :mode==='gris'?v
+        :mode==='nb'?(v/(bg+1)>.85?255:v*.5)
+        :mode==='fort'?(v/(bg+1)>.88?255:0)
+        :(v/(bg+1)>.75?255:v*.7+75);
+    }
   }
+  if(mode==='net'){const s=new Uint8ClampedArray(p), L=W*4;
+    for(let i=L+4;i<p.length-L-4;i+=4)for(let j=0;j<3;j++)p[i+j]=s[i+j]*3-(s[i+j-4]+s[i+j+4]+s[i+j-L]+s[i+j+L])/2}
   x.putImageData(im,0,0);return c;
+}
+function regler(c){
+  const k=$('contraste').value/100, l=+$('lumi').value;if(k===1&&!l)return c;
+  const x=c.getContext('2d'), im=x.getImageData(0,0,c.width,c.height), p=im.data;
+  for(let i=0;i<p.length;i+=4)for(let j=0;j<3;j++)p[i+j]=(p[i+j]-128)*k+128+l;
+  x.putImageData(im,0,0);return c;
+}
+const rendu=src=>regler(traiter(src,curseurs().map(i=>+i.value),$('filtre').value,tour));
+async function pageImage(doc,i){
+  const pg=await doc.getPage(i), b=pg.getViewport({scale:1}), vp=pg.getViewport({scale:1400/Math.max(b.width,b.height)});
+  const c=toile(Math.round(vp.width),Math.round(vp.height));await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c;
+}
+function vignettes(){
+  const z=$('vignettes');z.textContent='';if(!photo)return;
+  const k=130/Math.max(photo.width,photo.height), mini=toile(Math.round(photo.width*k),Math.round(photo.height*k));
+  mini.getContext('2d').drawImage(photo,0,0,mini.width,mini.height);
+  for(const [id,nom] of FILTRES){
+    const b=document.createElement('button');b.className='vig'+($('filtre').value===id?' on':'');
+    const t=document.createElement('span');t.textContent=nom;
+    b.append(traiter(mini,curseurs().map(i=>+i.value),id,tour),t);
+    b.onclick=()=>{$('filtre').value=id;for(const e of z.children)e.classList.toggle('on',e===b);apercu()};
+    z.appendChild(b);
+  }
 }
 async function charger(){
   const f=$('fs').files[0];if(!f)return;charge(true);await souffle();
-  try{photo=await createImageBitmap(f);tour=0;const a=analyser(photo);curseurs().forEach((r,i)=>r.value=a.m[i]);$('filtre').value=a.mode;apercu();msg('Image améliorée. Ajuste si besoin.')}
-  catch(e){msg('Image illisible.')}
+  try{
+    pdfSrc=null;tour=0;$('contraste').value=100;$('lumi').value=0;
+    if(f.type==='application/pdf'){
+      pdfSrc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+      photo=await pageImage(pdfSrc,1);curseurs().forEach(r=>r.value=0);$('filtre').value='auto';
+      msg('PDF de '+pdfSrc.numPages+' page(s). Aperçu de la première.');
+    }else{
+      photo=await createImageBitmap(f);const a=analyser(photo);curseurs().forEach((r,i)=>r.value=a.m[i]);$('filtre').value=a.mode;msg('Image améliorée. Choisis un filtre si besoin.');
+    }
+    apercu();vignettes();
+  }catch(e){photo=null;msg('Fichier illisible ou protégé.')}
   charge(false);
 }
 function apercu(){
   if(!photo)return;
-  const r=traiter(photo,curseurs().map(i=>+i.value),$('filtre').value,tour), c=$('prev');
-  c.width=r.width;c.height=r.height;c.getContext('2d').drawImage(r,0,0);
+  const r=rendu(photo), c=$('prev');c.width=r.width;c.height=r.height;c.getContext('2d').drawImage(r,0,0);
 }
 function scanPdf(){lancer(async()=>{
-  const c=$('prev');if(!photo)return msg('Choisis une photo.');
-  const d=await PDFLib.PDFDocument.create(), im=await d.embedJpg(c.toDataURL('image/jpeg',.85)), h=595*c.height/c.width;
-  d.addPage([595,h]).drawImage(im,{x:0,y:0,width:595,height:h});
+  if(!photo)return msg('Choisis une photo ou un PDF.');
+  const d=await PDFLib.PDFDocument.create(), n=pdfSrc?pdfSrc.numPages:1;
+  for(let i=1;i<=n;i++){
+    const c=rendu(pdfSrc&&i>1?await pageImage(pdfSrc,i):photo), im=await d.embedJpg(c.toDataURL('image/jpeg',.82)), h=595*c.height/c.width;
+    d.addPage([595,h]).drawImage(im,{x:0,y:0,width:595,height:h});
+  }
   await exporter(d,'scan');
 })}
 async function ocr(){
@@ -443,6 +456,7 @@ function ajoutDette(){
 }
 function voirDettes(){
   const l=lire('dettes',[]);$('dettes').textContent='';
+  rappels(l.length);
   $('du').textContent='On vous doit : '+fcfa(l.reduce((s,x)=>s+x.m,0));
   l.forEach((x,i)=>{
     const f=document.createElement('div');f.className='fiche';f.textContent=x.n+' | '+fcfa(x.m)+' | '+x.d;
@@ -454,7 +468,6 @@ function voirDettes(){
     f.append(a,b);$('dettes').appendChild(f);
   });
 }
-voirDettes();
 document.addEventListener('change',e=>{if(e.target.type==='file')e.target.parentElement.classList.toggle('plein',e.target.files.length>0)});
 const abo=lire('abo',{});
 const A_PRODUITS=[['sans_pub','Sans publicité'],['sans_filigrane','Sans filigrane']];
@@ -490,7 +503,7 @@ async function filigrane(doc){
   for(const p of doc.getPages()){const {width:w,height:h}=p.getSize(), s=Math.min(w,h)/11;
     p.drawText("Sam's Tech House",{x:w*.14,y:h*.22,size:s,font:g,color:PDFLib.rgb(.5,.5,.5),opacity:.22,rotate:PDFLib.degrees(Math.atan(h*.55/w)*180/Math.PI)})}
 }
-const CLES=['ventes','catalogue','clients','vendeur','histo','nums','dettes','logo','sig'];
+const CLES=['couleur','ventes','catalogue','clients','vendeur','histo','nums','dettes','logo','sig'];
 async function sauver(){
   const t=JSON.stringify(Object.fromEntries(CLES.map(k=>[k,lire(k,null)]))), P=window.Capacitor&&Capacitor.Plugins;
   if(P&&P.Filesystem){const f=await P.Filesystem.writeFile({path:'sauvegarde-scan.json',data:t,directory:'CACHE',encoding:'utf8'});try{await P.Share.share({files:[f.uri]})}catch(e){}}
@@ -505,19 +518,19 @@ const reseau=()=>$('hors').hidden=navigator.onLine;
 addEventListener('online',reseau);addEventListener('offline',reseau);reseau();
 boutique();verifierAbos();
 let vue='home';
-const PARENT={recu:'gv',dette:'gv',bilan:'gv',cata:'gv',scan:'gs',img:'gs',ocr:'scan',fus:'gp',comp:'gp'};
+const PARENT={ocr:'scan'};
 const bouton=(texte,fn,cl='a ret')=>{const b=document.createElement('button');b.className=cl;b.textContent=texte;b.onclick=fn;return b};
 function apprendre(r){
   const c=lire('catalogue',{});for(const a of r.arts)c[a.a]=a.p;garder('catalogue',c);
-  const k=lire('clients',{});k[r.cli]=r.tel||k[r.cli]||'';garder('clients',k);
+  const k=lire('clients',{});if(pro()||r.cli in k||Object.keys(k).length<5){k[r.cli]=r.tel||k[r.cli]||'';garder('clients',k)}
   if(r.type==='Devis')return;
-  garder('ventes',[{d:new Date().toLocaleDateString('fr-FR'),t:somme(r.arts),arts:r.arts},...lire('ventes',[])].slice(0,3000));
-  const t=somme(r.arts);
+  garder('ventes',[{d:new Date().toLocaleDateString('fr-FR'),t:net(r),tvaM:net(r)-net({...r,tva:0}),cli:r.cli,type:r.type,num:r.num,arts:r.arts},...lire('ventes',[])].slice(0,3000));
+  const t=net(r);
   if(r.avance>0&&r.avance<t){garder('dettes',[{n:r.cli,t:(r.tel||'').replace(/\D/g,''),m:t-r.avance,d:r.date},...lire('dettes',[])]);voirDettes()}
 }
 function remplir(r,type){
   $('type').value=type;$('cli').value=r.cli;$('tel').value=r.tel||'';$('avance').value='';
-  $('arts').textContent='';for(const a of r.arts)article(a);total();scrollTo(0,0);msg('Vérifie puis crée la '+type.toLowerCase()+'.');
+  $('remise').value=r.remise||'';$('tva').value=r.tva||'';$('arts').textContent='';for(const a of r.arts)article(a);total();scrollTo(0,0);msg('Vérifie puis crée la '+type.toLowerCase()+'.');
 }
 function choixArticle(nom,prix){
   const vide=[...$('arts').children].find(l=>!l.children[0].value);
@@ -541,5 +554,81 @@ function qr(p,texte,x,y,taille){
   const q=qrcode(0,'M');q.addData(texte);q.make();const n=q.getModuleCount(), m=taille/n;
   for(let l=0;l<n;l++)for(let c=0;c<n;c++)if(q.isDark(l,c))p.drawRectangle({x:x+c*m,y:y+(n-1-l)*m,width:m,height:m,color:PDFLib.rgb(0,0,0)});
 }
-$('momo').value=lire('vendeur',{}).momo||'';
+// true = fonctions Pro ouvertes pour tes essais ; mets false avant publication
+function pro(){const TEST=true;return TEST||!!lire('abo',{}).pro}
+function net(r){const b=somme(r.arts), ht=b-Math.round(b*(r.remise||0)/100);return ht+Math.round(ht*(r.tva||0)/100)}
+function taux(id){return Math.min(100,Math.max(0,+$(id).value||0))}
+function devisRapide(){go('recu');$('type').value='Devis';scrollTo(0,0)}
+async function rappels(nb){
+  const N=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!N)return;
+  try{
+    await N.cancel({notifications:[{id:1}]});if(!nb)return;
+    if((await N.requestPermissions()).display!=='granted')return;
+    await N.schedule({notifications:[{id:1,title:'Impayés à relancer',body:nb+' client(s) vous doivent encore de l’argent.',schedule:{on:{hour:9,minute:0},allowWhileIdle:true}}]});
+  }catch(e){}
+}
+function couleurPdf(defaut){
+  const h=pro()&&lire('couleur',null);if(!h)return defaut;
+  return PDFLib.rgb(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+}
+function choisirCouleur(i){if(!pro())return msg('Couleur personnalisée : abonnement Pro.');garder('couleur',i.value);msg('Couleur enregistrée.')}
+function recap(){lancer(async()=>{
+  if(!pro())return msg('Récap mensuel : abonnement Pro.');
+  const [a,m]=($('periode').value||new Date().toISOString().slice(0,7)).split('-'), cle=m+'/'+a;
+  const v=lire('ventes',[]).filter(x=>x.d.slice(3)===cle).reverse();
+  if(!v.length)return msg('Aucune vente sur ce mois.');
+  const d=await PDFLib.PDFDocument.create(), f=await d.embedFont('Helvetica'), g=await d.embedFont('Helvetica-Bold');
+  let p,y=0;
+  const ecrire=(t,x,s=11,font=f)=>p.drawText(propre(String(t)),{x,y,size:s,font});
+  const page=()=>{p=d.addPage([595,842]);y=790;ecrire('Récapitulatif des ventes '+cle,45,16,g);y-=30;ecrire('Date',45,11,g);ecrire('Document',125,11,g);ecrire('Client',260,11,g);ecrire('Total',470,11,g);y-=20};
+  page();
+  for(const x of v){if(y<90)page();ecrire(x.d,45);ecrire(x.num?x.type+' '+x.num:'-',125);ecrire((x.cli||'-').slice(0,30),260);ecrire(point(x.t),470);y-=18}
+  y-=12;ecrire('Total du mois : '+fcfa(v.reduce((s,x)=>s+x.t,0)),45,14,g);
+  y-=20;ecrire('dont TVA : '+fcfa(v.reduce((s,x)=>s+(x.tvaM||0),0)),45);
+  await exporter(d,'recap-'+a+'-'+m);
+})}
+let pages=[];
+function ajouterPage(){if(!photo)return msg('Choisis une photo.');pages.push($('prev').toDataURL('image/jpeg',.8));msg(pages.length+' page(s) gardée(s). Choisis la photo suivante.')}
+function pagesPdf(){lancer(async()=>{
+  if(!pages.length)return msg('Ajoute au moins une page.');
+  const d=await PDFLib.PDFDocument.create();
+  for(const u of pages){const im=await d.embedJpg(u),h=595*im.height/im.width;d.addPage([595,h]).drawImage(im,{x:0,y:0,width:595,height:h})}
+  if(await exporter(d,'dossier'))pages=[];
+})}
+function carte(){lancer(async()=>{
+  const f=[$('recto').files[0],$('verso').files[0]];if(!f[0]||!f[1])return msg('Choisis le recto et le verso.');
+  const d=await PDFLib.PDFDocument.create(),p=d.addPage([595,842]);
+  for(let i=0;i<2;i++){const s=await createImageBitmap(f[i]),a=analyser(s),im=await d.embedJpg(traiter(s,a.m,'c',0).toDataURL('image/jpeg',.85)),z=im.scaleToFit(340,230);
+    p.drawImage(im,{x:(595-z.width)/2,y:(i?180:480),width:z.width,height:z.height})}
+  await exporter(d,'carte');
+})}
+function extraire(){lancer(async()=>{
+  const f=$('pdfx').files[0];if(!f)return msg('Choisis un PDF.');
+  const src=await PDFLib.PDFDocument.load(await f.arrayBuffer()),n=src.getPageCount(),l=[];
+  for(const bloc of $('liste').value.split(',')){const [a,b=a]=bloc.split('-').map(Number);for(let i=a;i>=1&&i<=Math.min(b,n);i++)l.push(i-1)}
+  if(!l.length)return msg('Ce PDF a '+n+' page(s). Exemple : 1-3,5');
+  const d=await PDFLib.PDFDocument.create();(await d.copyPages(src,l)).forEach(p=>d.addPage(p));
+  await exporter(d,'extrait');
+})}
+async function reduire(){
+  const f=$('gros').files[0];if(!f)return msg('Choisis une photo.');
+  charge(true);await souffle();
+  try{
+    const s=await createImageBitmap(f),max=+$('poids').value*1024;let url;
+    for(let k=Math.min(1,2000/Math.max(s.width,s.height)),q=.85;;k*=.85,q=Math.max(.4,q-.07)){
+      const c=toile(Math.round(s.width*k),Math.round(s.height*k));c.getContext('2d').drawImage(s,0,0,c.width,c.height);
+      url=c.toDataURL('image/jpeg',q);if(url.length*.75<=max||c.width<200)break;
+    }
+    charge(false);if(!await videos())return;
+    const nom='photo-'+Date.now()+'.jpg',P=window.Capacitor&&Capacitor.Plugins;
+    if(P&&P.Filesystem){const r=await P.Filesystem.writeFile({path:nom,data:url.split(',')[1],directory:'CACHE'});try{await P.Share.share({files:[r.uri]})}catch(e){}}
+    else{const a=document.createElement('a');a.href=url;a.download=nom;a.click()}
+    msg('Photo : '+Math.round(url.length*.75/1024)+' Ko');
+  }catch(e){msg('Image illisible.')}finally{charge(false)}
+}
+async function partagerTexte(){
+  const t=$('txt').value;if(!t.trim())return msg('Aucun texte.');
+  const P=window.Capacitor&&Capacitor.Plugins;
+  try{if(P&&P.Share)await P.Share.share({text:t});else{await navigator.clipboard.writeText(t);msg('Texte copié.')}}catch(e){}
+}
 </script></body></html>
