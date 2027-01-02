@@ -39,6 +39,26 @@ jobs:
           npx cap add android
           sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/></application>#" android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Miroir Maven
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'FIN'
+          def miroir = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+            buildscript { repositories { maven { url = miroir } } }
+            repositories { maven { url = miroir } }
+          }
+          FIN
+      - name: Icone
+        run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          RES=app/android/app/src/main/res
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read n p f <<< "$d"
+            convert icon.png -resize ${p}x${p} $RES/mipmap-$n/ic_launcher.png
+            convert icon.png -resize ${p}x${p} $RES/mipmap-$n/ic_launcher_round.png
+            convert icon.png -resize ${f}x${f} $RES/mipmap-$n/ic_launcher_foreground.png
+          done
       - name: Construire APK et AAB signes
         env:
           KEY_PASS: ${{ secrets.KEY_PASS }}
