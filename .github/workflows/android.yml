@@ -5,38 +5,50 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  # Remplace par ton identifiant d'application AdMob avant publication
+  ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Cle de signature
+        env:
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          if [ -z "$KEY_PASS" ]; then echo "Ajoute le secret KEY_PASS"; exit 1; fi
+          if [ ! -f upload.keystore ]; then
+            keytool -genkeypair -keystore upload.keystore -alias upload -keyalg RSA -keysize 4096 -validity 10000 -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=Sams Tech House, C=TG"
+            git config user.name bot && git config user.email bot@users.noreply.github.com
+            git add upload.keystore && git commit -m "cle de signature [skip ci]" && git push
+          fi
       - name: Preparer l'application
         run: |
-          mkdir app www
-          cp index.html www/
+          mkdir -p app/www
+          cp index.html confidentialite.html app/www/
           cd app
           npm init -y
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7 pdf-lib@1.17.1 pdfjs-dist@3.11.174 @capacitor-community/admob@7
-          cp ../www/index.html .
-          mkdir www && mv index.html www/
-          cp node_modules/pdf-lib/dist/pdf-lib.min.js www/
-          cp node_modules/pdfjs-dist/build/pdf.min.js node_modules/pdfjs-dist/build/pdf.worker.min.js www/
+          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/filesystem@8 @capacitor/share@8 @capacitor-community/admob@8 @capgo/native-purchases@8 pdf-lib@1.17.1 pdfjs-dist@3.11.174 qrcode-generator@1.4.4
+          cp node_modules/pdf-lib/dist/pdf-lib.min.js node_modules/pdfjs-dist/build/pdf.min.js node_modules/pdfjs-dist/build/pdf.worker.min.js node_modules/qrcode-generator/qrcode.js www/
           npx cap init "Scan Anti-Galere" com.antigalere.scan --web-dir www
           npx cap add android
-          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>#' android/app/src/main/AndroidManifest.xml
-      - name: Construire l'APK
-        run: cd app/android && chmod +x gradlew && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: scan-anti-galere-apk
-          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/></application>#" android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Construire APK et AAB signes
+        env:
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          cd app/android && chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/upload.keystore" -Pandroid.injected.signing.store.password="$KEY_PASS" -Pandroid.injected.signing.key.alias=upload -Pandroid.injected.signing.key.password="$KEY_PASS"
       - name: Publier dans Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/android/app/build/outputs/apk/debug/app-debug.apk scan-anti-galere.apk
-          gh release create "v${{ github.run_number }}" scan-anti-galere.apk --title "Scan Anti-Galere v${{ github.run_number }}" --notes "APK de test" --target "${{ github.sha }}"
+          cp app/android/app/build/outputs/apk/release/app-release.apk scan-anti-galere.apk
+          cp app/android/app/build/outputs/bundle/release/app-release.aab scan-anti-galere.aab
+          gh release create "v${{ github.run_number }}" scan-anti-galere.apk scan-anti-galere.aab --title "Scan Anti-Galere v${{ github.run_number }}" --notes "Version signee" --target "$(git rev-parse origin/main)"
